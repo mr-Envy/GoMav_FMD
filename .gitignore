@@ -4,6 +4,5 @@ __pycache__/
 data/raw/*
 *.exe
 *.dll
-*.bin
-models/*.joblib
+*.bin   
 .ipynb_checkpoints/
