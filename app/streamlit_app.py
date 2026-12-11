@@ -8,8 +8,6 @@ Launch:
 
 from __future__ import annotations
 
-import json
-import math
 import sys
 import tempfile
 import time
@@ -21,8 +19,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
-from scipy.stats import linregress
 
 # -- project imports ----------------------------------------------------------
 _project_root = Path(__file__).resolve().parent.parent
@@ -30,7 +26,7 @@ if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
 from src.binary_to_image import binary_to_grayscale
-from src.config import DBC_SCALES, FEATURE_COLUMNS, MODEL_PATH, SCALER_PATH
+from src.config import FEATURE_COLUMNS, MODEL_PATH, SCALER_PATH
 from src.fractal_features import extract_all_features
 
 # =============================================================================
@@ -58,7 +54,7 @@ for key, default in {
 model_ready = MODEL_PATH.exists() and SCALER_PATH.exists()
 
 # =============================================================================
-#  Giant CSS block -- Anthropic look & feel
+#  Giant CSS block 
 # =============================================================================
 st.markdown(
     """
@@ -417,7 +413,7 @@ header[data-testid="stHeader"],
 [data-testid="stFileUploader"] section:hover {
     border-color: var(--accent) !important;
 }
-[data-testid="stFileUploader"] button {
+[data-testid="stFileUploader"] section button {
     background: var(--accent) !important;
     color: #FFFFFF !important;
     border-radius: 999px !important;
@@ -429,20 +425,40 @@ header[data-testid="stHeader"],
     letter-spacing: 0.01em !important;
     -webkit-text-fill-color: #FFFFFF !important;
 }
-[data-testid="stFileUploader"] button:hover {
+[data-testid="stFileUploader"] section button:hover {
     background: #B55838 !important;
     transform: scale(1.02);
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
 }
-[data-testid="stFileUploader"] button span,
-[data-testid="stFileUploader"] button p {
+[data-testid="stFileUploader"] section button span,
+[data-testid="stFileUploader"] section button p {
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
 }
+[data-testid="stFileUploaderFile"],
+[data-testid="stFileUploaderFile"] div,
+[data-testid="stFileUploaderFile"] span,
 [data-testid="stFileUploaderFileName"],
+[data-testid="stFileUploaderFileData"],
 [data-testid="stFileUploaderFileData"] small {
     color: var(--text) !important;
+    -webkit-text-fill-color: var(--text) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+[data-testid="stFileUploaderDeleteBtn"] button {
+    background: transparent !important;
+    color: var(--text-dim) !important;
+    -webkit-text-fill-color: var(--text-dim) !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0.25rem 0.5rem !important;
+}
+[data-testid="stFileUploaderDeleteBtn"] button:hover {
+    color: var(--danger) !important;
+    -webkit-text-fill-color: var(--danger) !important;
+    background: var(--danger-bg) !important;
 }
 
 /* -- Expander -- */
@@ -538,7 +554,8 @@ header[data-testid="stHeader"],
     font-family: 'Inter', sans-serif !important;
     font-weight: 600 !important;
     font-size: 0.85rem !important;
-    padding: 0.5rem 1.5rem !important;
+    padding: 0.5rem 1.35rem !important;
+    white-space: nowrap !important;
     letter-spacing: 0.01em !important;
     box-shadow: var(--shadow) !important;
     transition: all 0.22s cubic-bezier(0.4,0,0.2,1) !important;
@@ -569,7 +586,8 @@ header[data-testid="stHeader"],
     font-family: 'Inter', sans-serif !important;
     font-weight: 600 !important;
     font-size: 0.85rem !important;
-    padding: 0.5rem 1.5rem !important;
+    padding: 0.5rem 1.35rem !important;
+    white-space: nowrap !important;
     box-shadow: 0 1px 3px rgba(201,100,66,0.25) !important;
     transition: all 0.22s cubic-bezier(0.4,0,0.2,1) !important;
     cursor: pointer !important;
@@ -639,18 +657,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Real clickable navigation using Streamlit columns + buttons
-nav1, nav2, nav3, nav_spacer = st.columns([1, 1, 1, 5])
-with nav1:
-    if st.button("Scan", use_container_width=True, type="primary" if st.session_state.nav_view == "Scan" else "secondary"):
+# Real clickable navigation using horizontal container sized to content
+with st.container(horizontal=True):
+    if st.button("Scan", width="content", type="primary" if st.session_state.nav_view == "Scan" else "secondary"):
         st.session_state.nav_view = "Scan"
         st.rerun()
-with nav2:
-    if st.button("Methodology", use_container_width=True, type="primary" if st.session_state.nav_view == "Methodology" else "secondary"):
+    if st.button("Methodology", width="content", type="primary" if st.session_state.nav_view == "Methodology" else "secondary"):
         st.session_state.nav_view = "Methodology"
         st.rerun()
-with nav3:
-    if st.button("History", use_container_width=True, type="primary" if st.session_state.nav_view == "History" else "secondary"):
+    if st.button("History", width="content", type="primary" if st.session_state.nav_view == "History" else "secondary"):
         st.session_state.nav_view = "History"
         st.rerun()
 
@@ -760,7 +775,7 @@ if st.session_state.nav_view == "Scan":
                     f"""
     <div class="verdict-banner {banner_cls} animate-in">
         <div class="verdict-left">
-            <div class="verdict-eyebrow">Classification Verdict</div>
+            <div class="verdict-eyebrow">Classification Verdict &middot; {uploaded.name}</div>
             <div class="verdict-title">{verdict_title}</div>
         </div>
         <div class="verdict-badge">P(malware) = {prob:.2%}</div>
@@ -784,23 +799,17 @@ if st.session_state.nav_view == "Scan":
                     "No trained model found. Run `python -m src.train` first."
                 )
 
-            # ── Visual Inspection Grid (image + graph side by side) ──────
-            st.markdown(
-                '<div class="section-eyebrow">Visual Inspection</div>'
-                '<div class="section-title">Byte-Map & Fractal Geometry</div>',
-                unsafe_allow_html=True,
-            )
-
-            col1, col2 = st.columns(2, gap="large")
+            # ── Visual Inspection & 3 Key Metrics ────────────────────────
+            col1, col2 = st.columns([2, 1], gap="large")
 
             # -- LEFT: Grayscale byte-map --
             with col1:
                 st.markdown(
-                    '<div class="section-eyebrow">Stage 01 -- Byte Topology</div>'
+                    '<div class="section-eyebrow">Byte Topology</div>'
                     '<div class="section-title">2-D Grayscale Byte-Map</div>',
                     unsafe_allow_html=True,
                 )
-                fig1, ax1 = plt.subplots(figsize=(6, 5.2), facecolor="#FFFFFF")
+                fig1, ax1 = plt.subplots(figsize=(6, 4.8), facecolor="#FFFFFF")
                 ax1.set_facecolor("#FAF8F3")
                 ax1.imshow(image, cmap="gray", aspect="auto", interpolation="nearest")
                 ax1.set_title(
@@ -812,295 +821,26 @@ if st.session_state.nav_view == "Scan":
                 ax1.tick_params(colors="#76746D", labelsize=8)
                 for spine in ax1.spines.values():
                     spine.set_edgecolor("#DDD8CC")
-                st.pyplot(fig1)
+                st.pyplot(
+                    fig1,
+                    width="stretch",
+                    alt=f"2D grayscale byte-map visualization of {uploaded.name}",
+                )
                 plt.close(fig1)
 
-            # -- RIGHT: DBC log-log regression --
+            # -- RIGHT: 3 Key Metrics --
             with col2:
                 st.markdown(
-                    '<div class="section-eyebrow">Stage 02 -- Scale Invariance</div>'
-                    '<div class="section-title">DBC Log-Log Regression</div>',
+                    '<div class="section-eyebrow">Extracted Signature</div>'
+                    '<div class="section-title">Key Metrics</div>',
                     unsafe_allow_html=True,
                 )
-
-                img_f = image.astype(np.float64)
-                H_img, W_img = img_f.shape
-                M_img = max(H_img, W_img)
-                G_img = 256
-                valid_scales = [s for s in DBC_SCALES if s <= min(H_img, W_img)]
-
-                log_inv, log_n = [], []
-                for s in valid_scales:
-                    nr, nc = H_img // s, W_img // s
-                    if nr == 0 or nc == 0:
-                        continue
-                    cropped = img_f[: nr * s, : nc * s]
-                    blocks = cropped.reshape(nr, s, nc, s).transpose(0, 2, 1, 3)
-                    bmin = blocks.reshape(nr, nc, -1).min(axis=2)
-                    bmax = blocks.reshape(nr, nc, -1).max(axis=2)
-                    s_z = G_img * s / M_img
-                    nb = np.floor((bmax - bmin) / s_z).astype(np.int64) + 1
-                    total = int(nb.sum())
-                    if total > 0:
-                        log_inv.append(np.log(1.0 / s))
-                        log_n.append(np.log(total))
-
-                D = features["dbc_fractal_dim"]
-                R2 = features["dbc_r_squared"]
-
-                fig2, ax2 = plt.subplots(figsize=(6, 5.2), facecolor="#FFFFFF")
-                ax2.set_facecolor("#FAF8F3")
-                if log_inv:
-                    ax2.scatter(
-                        log_inv, log_n, c="#1A1915", s=60, zorder=3,
-                        edgecolors="#C8C1B2", linewidths=0.8, label="Grid box counts",
-                    )
-                    xs = np.linspace(min(log_inv), max(log_inv), 100)
-                    slope, intercept, _, _, _ = linregress(log_inv, log_n)
-                    ax2.plot(
-                        xs, slope * xs + intercept, "--", c="#C96442", linewidth=2.4,
-                        label=f"Slope D = {D:.3f}  (R-sq = {R2:.3f})",
-                    )
-                    ax2.legend(
-                        frameon=True, facecolor="#FFFFFF",
-                        edgecolor="#DDD8CC", fontsize=9,
-                    )
-                ax2.set_xlabel("log(1 / s)", fontsize=9, color="#76746D")
-                ax2.set_ylabel("log(N)", fontsize=9, color="#76746D")
-                ax2.set_title(
-                    "Multi-Scale Surface Roughness Fit",
-                    fontsize=11, color="#1A1915", fontweight=500, pad=10,
+                st.metric("Fractal Dimension (D)", f"{features['dbc_fractal_dim']:.4f}")
+                st.metric("Shannon Entropy (H)", f"{features['shannon_entropy']:.4f}")
+                st.metric(
+                    "GLCM Correlation (d1)",
+                    f"{features.get('glcm_correlation_d1', 0.0):.4f}",
                 )
-                ax2.grid(True, color="#EDE7DB", linestyle="-", linewidth=0.7)
-                ax2.tick_params(colors="#76746D", labelsize=8)
-                for spine in ax2.spines.values():
-                    spine.set_edgecolor("#DDD8CC")
-                st.pyplot(fig2)
-                plt.close(fig2)
-
-            # ── Key Metrics Row ──────────────────────────────────────────
-            st.markdown("---")
-            st.markdown(
-                '<div class="section-eyebrow">Stage 03 -- Extracted Signature</div>'
-                '<div class="section-title">Key Metrics at a Glance</div>',
-                unsafe_allow_html=True,
-            )
-            m1, m2, m3, m4, m5 = st.columns(5)
-            m1.metric("Fractal Dim (D)", f"{features['dbc_fractal_dim']:.4f}")
-            m2.metric("R-squared", f"{features['dbc_r_squared']:.4f}")
-            m3.metric("Shannon Entropy", f"{features['shannon_entropy']:.4f}")
-            m4.metric("Byte Mean", f"{features['byte_mean']:.1f}")
-            m5.metric(
-                "GLCM Correlation",
-                f"{features.get('glcm_correlation_d1', 0.0):.4f}",
-            )
-
-            # ── Detailed tabs (Feature Table, Radar, What-If) ────────────
-            tab_features, tab_radar = st.tabs(
-                ["Feature Table", "Threat Radar & What-If"]
-            )
-
-            with tab_features:
-                feat_records = []
-                for k, v in features.items():
-                    if k.startswith("dbc"):
-                        cat = "Fractal"
-                    elif k.startswith("glcm"):
-                        cat = "GLCM Texture"
-                    elif k.startswith("shannon"):
-                        cat = "Information Theory"
-                    else:
-                        cat = "Byte Statistics"
-                    feat_records.append(
-                        {"Category": cat, "Feature": k, "Value": f"{v:.6f}"}
-                    )
-                feat_df = pd.DataFrame(feat_records)
-                st.dataframe(
-                    feat_df,
-                    use_container_width=True,
-                    hide_index=True,
-                    column_config={
-                        "Category": st.column_config.TextColumn(width="small"),
-                        "Feature": st.column_config.TextColumn(width="medium"),
-                        "Value": st.column_config.TextColumn(width="small"),
-                    },
-                )
-                csv_data = feat_df.to_csv(index=False).encode("utf-8")
-                st.download_button(
-                    "Download features as CSV",
-                    csv_data,
-                    file_name=f"{uploaded.name}_features.csv",
-                    mime="text/csv",
-                )
-
-            with tab_radar:
-                st.markdown(
-                    '<div class="section-eyebrow">Interactive Analysis</div>'
-                    '<div class="section-title">Threat Signal Radar</div>',
-                    unsafe_allow_html=True,
-                )
-
-                radar_labels = [
-                    "Fractal Dim", "Entropy", "Byte Std",
-                    "GLCM Contrast", "GLCM Correlation",
-                ]
-                raw_vals = [
-                    features["dbc_fractal_dim"],
-                    features["shannon_entropy"],
-                    features["byte_std"],
-                    features.get("glcm_contrast_d1", 0),
-                    features.get("glcm_correlation_d1", 0),
-                ]
-                norm_bounds = [
-                    (2.0, 3.0), (0.0, 8.0), (0.0, 128.0),
-                    (0.0, 15000), (0.0, 1.0),
-                ]
-                norm_vals = [
-                    max(0.0, min(1.0, (v - lo) / (hi - lo)))
-                    for v, (lo, hi) in zip(raw_vals, norm_bounds)
-                ]
-
-                n_axes = len(radar_labels)
-                angle_step = 2 * math.pi / n_axes
-                cx, cy, radius = 200, 200, 160
-
-                svg_parts = [
-                    '<svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" '
-                    'style="max-width:450px;margin:auto;display:block;font-family:Inter,sans-serif;">'
-                ]
-                for ring in [0.25, 0.5, 0.75, 1.0]:
-                    r = radius * ring
-                    pts = " ".join(
-                        f"{cx + r * math.cos(-math.pi/2 + i*angle_step):.1f},"
-                        f"{cy + r * math.sin(-math.pi/2 + i*angle_step):.1f}"
-                        for i in range(n_axes)
-                    )
-                    svg_parts.append(
-                        f'<polygon points="{pts}" fill="none" stroke="#DDD8CC" stroke-width="0.8"/>'
-                    )
-                for i in range(n_axes):
-                    a = -math.pi / 2 + i * angle_step
-                    svg_parts.append(
-                        f'<line x1="{cx}" y1="{cy}" '
-                        f'x2="{cx + radius * math.cos(a):.1f}" '
-                        f'y2="{cy + radius * math.sin(a):.1f}" '
-                        f'stroke="#DDD8CC" stroke-width="0.8"/>'
-                    )
-
-                fill_color = (
-                    "rgba(201,100,66,0.22)"
-                    if (prob is not None and prob > 0.5)
-                    else "rgba(58,125,83,0.22)"
-                )
-                stroke_color = "#C96442" if (prob is not None and prob > 0.5) else "#3A7D53"
-
-                data_pts = " ".join(
-                    f"{cx + radius * nv * math.cos(-math.pi/2 + i*angle_step):.1f},"
-                    f"{cy + radius * nv * math.sin(-math.pi/2 + i*angle_step):.1f}"
-                    for i, nv in enumerate(norm_vals)
-                )
-                svg_parts.append(
-                    f'<polygon points="{data_pts}" fill="{fill_color}" '
-                    f'stroke="{stroke_color}" stroke-width="2"/>'
-                )
-
-                for i, (nv, lbl, rv) in enumerate(zip(norm_vals, radar_labels, raw_vals)):
-                    a = -math.pi / 2 + i * angle_step
-                    r = radius * nv
-                    dx, dy = cx + r * math.cos(a), cy + r * math.sin(a)
-                    svg_parts.append(
-                        f'<circle cx="{dx:.1f}" cy="{dy:.1f}" r="5" '
-                        f'fill="{stroke_color}" stroke="#fff" stroke-width="2">'
-                        f'<title>{lbl}: {rv:.4f}</title></circle>'
-                    )
-                    lx = cx + (radius + 25) * math.cos(a)
-                    ly = cy + (radius + 25) * math.sin(a)
-                    anchor = "start" if math.cos(a) > 0.3 else ("end" if math.cos(a) < -0.3 else "middle")
-                    svg_parts.append(
-                        f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" '
-                        f'dominant-baseline="middle" font-size="11" fill="#76746D" '
-                        f'font-weight="500">{lbl}</text>'
-                    )
-
-                svg_parts.append("</svg>")
-                st.markdown(
-                    f'<div class="acard" style="padding:1.5rem;">{"".join(svg_parts)}</div>',
-                    unsafe_allow_html=True,
-                )
-
-                # What-If Explorer
-                st.markdown("---")
-                st.markdown(
-                    '<div class="section-eyebrow">What-If Explorer</div>'
-                    '<div class="section-title">Adjust features and see how the model reacts</div>',
-                    unsafe_allow_html=True,
-                )
-
-                if model_ready:
-                    import joblib
-
-                    wi_model = joblib.load(MODEL_PATH)
-                    wi_scaler = joblib.load(SCALER_PATH)
-
-                    wi_cols = st.columns(3)
-                    with wi_cols[0]:
-                        wi_fractal = st.slider(
-                            "Fractal Dimension",
-                            2.0, 3.0, float(features["dbc_fractal_dim"]), step=0.01,
-                        )
-                        wi_entropy = st.slider(
-                            "Shannon Entropy",
-                            0.0, 8.0, float(features["shannon_entropy"]), step=0.01,
-                        )
-                    with wi_cols[1]:
-                        wi_mean = st.slider(
-                            "Byte Mean",
-                            0.0, 255.0, float(features["byte_mean"]), step=0.5,
-                        )
-                        wi_std = st.slider(
-                            "Byte Std Dev",
-                            0.0, 128.0, float(features["byte_std"]), step=0.5,
-                        )
-                    with wi_cols[2]:
-                        wi_contrast = st.slider(
-                            "GLCM Contrast (d1)",
-                            0.0, 20000.0, float(features.get("glcm_contrast_d1", 0)), step=10.0,
-                        )
-                        wi_corr = st.slider(
-                            "GLCM Correlation (d1)",
-                            0.0, 1.0, float(features.get("glcm_correlation_d1", 0)), step=0.01,
-                        )
-
-                    wi_features = dict(features)
-                    wi_features["dbc_fractal_dim"] = wi_fractal
-                    wi_features["shannon_entropy"] = wi_entropy
-                    wi_features["byte_mean"] = wi_mean
-                    wi_features["byte_std"] = wi_std
-                    wi_features["glcm_contrast_d1"] = wi_contrast
-                    wi_features["glcm_correlation_d1"] = wi_corr
-
-                    available = [c for c in FEATURE_COLUMNS if c in wi_features]
-                    X_wi = np.array([[wi_features[c] for c in available]])
-                    X_wi_scaled = wi_scaler.transform(X_wi)
-                    wi_prob = float(wi_model.predict_proba(X_wi_scaled)[0, 1])
-
-                    wi_cls = "verdict-danger" if wi_prob > 0.5 else "verdict-safe"
-                    wi_verdict = "MALWARE" if wi_prob > 0.5 else "BENIGN"
-
-                    st.markdown(
-                        f"""
-    <div class="verdict-banner {wi_cls}" style="margin-top:1rem;">
-        <div class="verdict-left">
-            <div class="verdict-eyebrow">What-If Result</div>
-            <div class="verdict-title">{wi_verdict}</div>
-        </div>
-        <div class="verdict-badge">P(malware) = {wi_prob:.2%}</div>
-    </div>
-    """,
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    st.info("Train the model first to unlock what-if exploration.")
 
         except Exception as exc:
             st.error(f"Error processing binary: {exc}")
@@ -1231,8 +971,9 @@ elif st.session_state.nav_view == "History":
         history_df = pd.DataFrame(st.session_state.scan_history)
         st.dataframe(
             history_df,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
+            alt="Session scan history",
             column_config={
                 "file": "File Name",
                 "verdict": st.column_config.TextColumn("Verdict", width="small"),
